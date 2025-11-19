@@ -1,0 +1,183 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>Ory Login Proof Of Concept</title>
+  <script>
+    const ORY_BASE_URL = '<{{ORY_BASE_URL}}>';
+    
+    function finishLogin() {
+      const flowStarted = !!document.getElementById('flow_id').value;
+      if (!flowStarted) {
+        console.warn('Login flow was not started before Login button clicked.');
+        return startLoginFlow();
+      }
+      const csrfTokenPresent = !!document.getElementById('csrf_token').value;
+      if (!csrfTokenPresent) {
+        alert('Failed to obtain CSRF token for login. Please refresh and try again.');
+        return;
+      }      
+      const form = document.getElementById('loginForm');
+      const flow_id = document.getElementById('flow_id').value;
+      form.action = `${ORY_BASE_URL}/self-service/login?flow=${flow_id}`;
+      form.submit();
+      console.info(`Submitting login form to Ory: ${form.action}`);
+    }
+    
+    function startLoginFlow() {
+      window.location.href = `${ORY_BASE_URL}/self-service/login/browser`;
+    }
+    
+    async function loadFlow(flowId) {
+      try {
+        const response = await fetch(`${ORY_BASE_URL}/self-service/login/flows?id=${flowId}`, {
+          credentials: 'include'
+        });
+        if (!response.ok) {
+          if (response.body.length > 0) {
+            console.error('Failed to load flow:', JSON.stringify(response.body));
+          }
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const flow = await response.json();
+        console.info('Login flow details:', flow);
+        const csrf_token = flow.ui.nodes.find(node => node.attributes.name === 'csrf_token').attributes.value;
+        document.getElementById('csrf_token').value = csrf_token;
+        let msg = '';
+        if (flow && flow.ui && flow.ui.messages && flow.ui.messages.length > 0) {
+          msg = flow.ui.messages.map(m => m.text).join('\n');
+        }
+        return msg;
+      } catch (error) {
+        console.error('Error loading flow:', error);
+        alert(`Error loading login flow: ${error.message}`);
+      }
+    }
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const flow = urlParams.get('flow');
+      if (!flow) {
+        startLoginFlow();
+        return;
+      }
+      document.getElementById('flow_id').value = flow;
+      const errMsg = await loadFlow(flow);
+      document.getElementById('errorMsg').innerText = errMsg;
+      if (errMsg && errMsg.length > 0) {
+        document.getElementById('errorMsg').style.display = 'block';
+      }
+    });
+  </script>
+  <style>
+    body {
+      height:100%;
+      width:100%;
+      font-family: Arial, sans-serif;
+      background:linear-gradient(to top, black, #333333) no-repeat fixed;
+      color: whitesmoke;
+    }
+    main {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100vh;
+    }
+    div#credentials {
+      float:left;
+    }
+    input[type="text"], input[type="password"] {
+      font-size: 1em;
+      margin: 0.2em;
+      padding: 0.2em;
+      border-radius: 10px;
+      border: none;
+      background: #222222;
+      color: #E0E0E0;
+    }
+    input[type="text"]:hover, input[type="password"]:hover,
+    input[type="text"]:focus, input[type="password"]:focus {
+      background: #333333;
+      color: white;
+    }
+    #loginButton {
+      float: right;
+      font-size: 1.75em;
+      margin: 0.2em;
+      margin-left: 0;
+      margin-bottom: 0.8em;
+      padding: 0.3em;
+      padding-left:1em;
+      padding-right:1em;
+      border-radius: 15px;
+      border: none;
+      background:linear-gradient(0deg, #111111, #4682b4);
+      color: #E0E0E0;
+    }
+    #loginButton:hover {
+      background:linear-gradient(0deg, #333333, #5a9bd4);
+      color: white;
+      cursor: pointer;
+    }
+    .warning {
+      color: #caca00;
+      margin-top: 1em;
+    }
+    code {
+      font-family: monospace;
+      background: #222222;
+      padding: 0.1em 0.3em;
+      border-radius: 5px;
+    }
+    code:hover {
+      cursor: pointer;
+    }
+    #errorMsg {
+      width: 50%;
+      margin-top: 2em;
+      padding: 1em;
+      background: #440000;
+      opacity: 0.7;
+      border: 2px solid #DDDDDD;
+      border-radius: 10px;
+      color: #ffaaaa;
+      max-width: 50%;
+      white-space: pre-wrap;
+    }
+    #refreshBtn {
+      width: 50%;
+      background: linear-gradient(to top, green, lime) no-repeat;
+      padding: 2em;
+      font-size: 2em;
+      display: block;
+      height: 3em;
+      border-radius: 50px;
+      color: white;
+      line-height: 0.5em;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ory Login Proof Of Concept</h1>
+    <form id="loginForm" method="POST">
+      <input type="hidden" name="method" value="password">
+      <input type="hidden" name="flow" id="flow_id" value="">
+      <input type="hidden" name="csrf_token" id="csrf_token" value="">
+      <div id="credentials">
+        <input type="text" name="identifier" id="username" placeholder="Username" required><br />
+        <input type="password" name="password" id="password" placeholder="Password" required>
+      </div>
+      <button type="button" onclick="finishLogin();" id="loginButton">Login</button>
+    </form>
+    <p class="warning">
+      Default credentials are
+      username: <code onclick="document.getElementById('username').value='alice';">alice</code> and
+      password: <code onclick="document.getElementById('password').value='wonderland';">wonderland</code>
+    </p>
+    <pre id="errorMsg" style="display: none;"></pre>
+  </main>
+  <button id="refreshBtn" onclick="window.location='http://localhost:3000/'">Refresh</button>
+</body>
+</html>
