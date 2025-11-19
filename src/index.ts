@@ -2,16 +2,14 @@ import { readFileSync } from 'node:fs'
 import * as process from 'node:process';
 
 import express, { type Request, type Response, type NextFunction } from 'express';
-import { FrontendApi, IdentityApi, Configuration } from '@ory/client-fetch';
+import { FrontendApi, Configuration } from '@ory/client-fetch';
+
+import { createUser } from './createUser';
 
 const app = express();
 const PORT = process.env['PORT'] || 3000;
 const uiBaseUrl = process.env['UI_BASE_URL'] || `http://localhost:${PORT}`;
 const oryBaseUrl = process.env['ORY_BASE_URL'] || 'http://localhost:4000/';
-
-const oryManagementApiUrl = process.env['ORY_MANAGEMENT_API_URL'] || 'http://localhost:4001/';
-
-console.log('Ory Config:', { oryBaseUrl, oryManagementApiUrl });
 
 // Eagerly load the HTML file at server startup
 const LOGIN_PAGE_BYTES = readFileSync('./src/login.html').toString('utf-8').replace('<{{ORY_BASE_URL}}>', oryBaseUrl);
@@ -21,42 +19,6 @@ const ory = new FrontendApi(
     basePath: oryBaseUrl,
   }),
 )
-
-const identityApi = new IdentityApi(
-  new Configuration({
-    basePath: oryManagementApiUrl,
-  }),
-)
-
-// Create alice user if it doesn't exist
-async function ensureAliceUser() {
-  try {
-    const identities = await identityApi.listIdentities({ credentialsIdentifier: 'alice' });
-    if (identities.length === 0) {
-      console.log('Creating alice user...');
-      await identityApi.createIdentity({
-        createIdentityBody: {
-          schema_id: 'default',
-          traits: {
-            username: 'alice'
-          },
-          credentials: {
-            password: {
-              config: {
-                password: 'wonderland'
-              }
-            }
-          }
-        }
-      });
-      console.log('Alice user created successfully');
-    } else {
-      console.log('Alice user already exists');
-    }
-  } catch (error) {
-    console.error('Error ensuring alice user:', error);
-  }
-}
 
 const requireAuthMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -105,6 +67,6 @@ app.get('/error', async (req: Request, res: Response) => {
 
 // Start server
 app.listen(PORT, async () => {
-    await ensureAliceUser();
+  await createUser({ username: 'alice', password: 'wonderland' }, false);
   console.log(`Server is running at http://localhost:${PORT}`);
 });
