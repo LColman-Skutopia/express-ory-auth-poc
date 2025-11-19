@@ -30,6 +30,7 @@ selfservice:
   default_browser_return_url: http://localhost:3000/
   allowed_return_urls:
     - http://localhost:3000
+    - http://localhost:3000/
 
   methods:
     password:
@@ -44,12 +45,14 @@ selfservice:
       privileged_session_max_age: 15m
 
     recovery:
-      enabled: true
+      enabled: false
       ui_url: http://localhost:3000/recovery
 
     verification:
-      enabled: true
+      enabled: false
       ui_url: http://localhost:3000/verification
+      after:
+        default_browser_return_url: http://localhost:3000/
 
     logout:
       after:
@@ -57,9 +60,13 @@ selfservice:
 
     login:
       ui_url: http://localhost:3000/login.html
+      after:
+        default_browser_return_url: http://localhost:3000/
 
     registration:
       ui_url: http://localhost:3000/register.html
+      after:
+        default_browser_return_url: http://localhost:3000/
 
 log:
   level: debug
