@@ -42,15 +42,6 @@ const requireAuthMiddleware = async (req: Request, res: Response, next: NextFunc
   }
 }
 
-const crossOriginMiddleware = async (_req: Request, res: Response, next: NextFunction) => {
-  res.header('Access-Control-Allow-Origin', oryPublicBaseUrl);
-  res.header('Access-Control-Allow-Credentials', 'true');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Cookie');
-  next();
-};
-
-app.use(crossOriginMiddleware);
-
 app.get("/", requireAuthMiddleware, (req, res) => {
   res.json(req.session)
 })
