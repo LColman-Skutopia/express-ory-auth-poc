@@ -25,6 +25,7 @@ services:
       - NODE_ENV=production
       - ORY_BASE_URL=http://ory-kratos:4433/
       - ORY_MANAGEMENT_API_URL=http://ory-kratos:4434
+      - SKIP_USER_CREATION=false
     depends_on:
       - ory-kratos
     restart: unless-stopped

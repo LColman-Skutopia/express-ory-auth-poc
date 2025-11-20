@@ -10,9 +10,20 @@ const app = express();
 const PORT = process.env['PORT'] || 3000;
 const uiBaseUrl = process.env['UI_BASE_URL'] || `http://localhost:${PORT}`;
 const oryBaseUrl = process.env['ORY_BASE_URL'] || 'http://localhost:4000/';
+const skipUserCreation = process.env['SKIP_USER_CREATION']?.toLowerCase() === 'true';
 
-// Eagerly load the HTML file at server startup
-const LOGIN_PAGE_BYTES = readFileSync('./src/login.html').toString('utf-8').replace('<{{ORY_BASE_URL}}>', oryBaseUrl);
+// Eagerly load the HTML file at server startup and perform replacements
+const LOGIN_PAGE_BYTES = ((fileName: string): string => {
+  const replacements = new Map<string, string>([
+    ['<{{ORY_BASE_URL}}>', oryBaseUrl],
+    ['<{{SKIPPED_USER}}>', skipUserCreation ? 'true' : 'false'],
+  ]);
+  let contentStr = readFileSync(fileName).toString('utf-8');
+  for (const [key, value] of replacements) {
+    contentStr = contentStr.replace(key, value);
+  }
+  return contentStr;
+})('./src/login.html');
 
 const ory = new FrontendApi(
   new Configuration({
@@ -67,6 +78,8 @@ app.get('/error', async (req: Request, res: Response) => {
 
 // Start server
 app.listen(PORT, async () => {
-  await createUser({ username: 'alice', password: 'wonderland' }, false);
+  if (!skipUserCreation) {
+    await createUser({ username: 'alice', password: 'wonderland' }, false);
+  }
   console.log(`Server is running at http://localhost:${PORT}`);
 });

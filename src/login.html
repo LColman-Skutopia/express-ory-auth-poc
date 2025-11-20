@@ -68,6 +68,13 @@
         document.getElementById('errorMsg').style.display = 'block';
       }
     });
+
+    const showDefaultUserHint = '<{{SKIPPED_USER}}>' === 'false';
+    document.addEventListener('DOMContentLoaded', () => {
+      if (showDefaultUserHint) {
+        document.getElementById('userHint').style.display = 'block';
+      }
+    });
   </script>
   <style>
     body {
@@ -171,7 +178,7 @@
       </div>
       <button type="button" onclick="finishLogin();" id="loginButton">Login</button>
     </form>
-    <p class="warning">
+    <p class="warning" id="userHint" style="display: none;">
       Default credentials are
       username: <code onclick="document.getElementById('username').value='alice';">alice</code> and
       password: <code onclick="document.getElementById('password').value='wonderland';">wonderland</code>
