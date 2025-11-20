@@ -9,13 +9,14 @@ import { createUser } from './createUser';
 const app = express();
 const PORT = process.env['PORT'] || 3000;
 const uiBaseUrl = process.env['UI_BASE_URL'] || `http://localhost:${PORT}`;
-const oryBaseUrl = process.env['ORY_BASE_URL'] || 'http://localhost:4000/';
+const oryPrivateBaseUrl = process.env['ORY_PRIVATE_BASE_URL'] || 'http://ory-kratos:4433/';
+const oryPublicBaseUrl = process.env['ORY_WEB_BASE_URL'] || 'http://localhost:4000/';
 const skipUserCreation = process.env['SKIP_USER_CREATION']?.toLowerCase() === 'true';
 
 // Eagerly load the HTML file at server startup and perform replacements
 const LOGIN_PAGE_BYTES = ((fileName: string): string => {
   const replacements = new Map<string, string>([
-    ['<{{ORY_BASE_URL}}>', oryBaseUrl],
+    ['<{{ORY_BASE_URL}}>', oryPublicBaseUrl],
     ['<{{SKIPPED_USER}}>', skipUserCreation ? 'true' : 'false'],
   ]);
   let contentStr = readFileSync(fileName).toString('utf-8');
@@ -27,7 +28,7 @@ const LOGIN_PAGE_BYTES = ((fileName: string): string => {
 
 const ory = new FrontendApi(
   new Configuration({
-    basePath: oryBaseUrl,
+    basePath: oryPrivateBaseUrl,
   }),
 )
 
@@ -42,7 +43,7 @@ const requireAuthMiddleware = async (req: Request, res: Response, next: NextFunc
 }
 
 const crossOriginMiddleware = async (_req: Request, res: Response, next: NextFunction) => {
-  res.header('Access-Control-Allow-Origin', oryBaseUrl);
+  res.header('Access-Control-Allow-Origin', oryPublicBaseUrl);
   res.header('Access-Control-Allow-Credentials', 'true');
   res.header('Access-Control-Allow-Headers', 'Content-Type, Cookie');
   next();
@@ -64,7 +65,7 @@ app.get('/error', async (req: Request, res: Response) => {
     res.status(400).send('<h1>Error</h1><p>Missing error ID</p>');
     return;
   }
-  const infoUrl = `${oryBaseUrl}/self-service/errors?id=${errorId}`;
+  const infoUrl = `${oryPrivateBaseUrl}/self-service/errors?id=${errorId}`;
   try {
     const errInfo = await fetch(infoUrl);
     type oryError = { error: { message: string, reason: string } }

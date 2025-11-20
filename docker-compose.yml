@@ -23,7 +23,8 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - ORY_BASE_URL=http://ory-kratos:4433/
+      - ORY_WEB_BASE_URL=http://localhost:4000/
+      - ORY_PRIVATE_BASE_URL=http://ory-kratos:4433/
       - ORY_MANAGEMENT_API_URL=http://ory-kratos:4434
       - SKIP_USER_CREATION=false
     depends_on:
