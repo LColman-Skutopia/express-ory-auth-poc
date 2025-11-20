@@ -4,8 +4,15 @@
   "description": "Express.js Ory Authentication Proof of Concept",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/index.js"
+    "build": "npm run build:dev",
+    "build:dev": "tsc",
+    "build:selfhosted": "docker-compose build",
+    "build:ory-hosted": "docker build -t express-ory-auth-poc .",
+    "start": "node dist/index.js",
+    "start:dev": "npm run start",
+    "start:selfhosted": "docker-compose up --build",
+    "start:ory-hosted": "./start-ory-hosted.sh",
+    "tunnel": "npx @ory/cli tunnel http://localhost:3000 --port 4000 --project ${ORY_PROJECT_ID}"
   },
   "author": "Lawrence Colman",
   "license": "UNLICENSED",
